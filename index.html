@@ -289,33 +289,8 @@ a{color:var(--green)}
     <tr><td>Days 30–60</td><td>Pilot at Kits when it reopens, with the tablet still present as a fallback. Daily comparison of marketplace dashboard orders vs order book.</td><td>100% of orders matched for 14 days. Median order-to-chit under 20 seconds. Zero silent drops.</td></tr>
     <tr><td>Days 60–90</td><td>Fees and payouts ledger, sales and tax export, remove tablets, swap aggregator for direct API when approved.</td><td>Month-end: ledger total equals the bank deposits, and the accountant takes the export without rework.</td></tr>
   </table></div>
-</section>
-
-<section id="deliver">
-  <span class="eyebrow">Tractor Deliver · website delivery</span>
-  <h2>Delivery without handing over the customer</h2>
-  <p>The guest orders and pays on Tractor's own site. Only the driving is outsourced, to a delivery-only service such as DoorDash Drive or Uber Direct. These are different products from the marketplaces: no app listing, no commission on the food, a fee per delivery.</p>
-  <ul>
-    <li><b>At checkout:</b> ask the provider for a quote (fee and time range) and show the delivery fee before payment. Quotes expire (DoorDash: accept within 5 minutes; Uber: the quote id is valid for about 15 minutes), so quote again if checkout or kitchen acceptance takes longer.</li>
-    <li><b>After the kitchen accepts:</b> accept the quote, or create the delivery. That way no driver is booked for an order the kitchen refused. Store the provider's delivery id and tracking link on the order record.</li>
-    <li><b>While it cooks:</b> status webhooks (driver assigned, at store, picked up, dropped off) update the order book. DoorDash can also send driver location about every 30 seconds, starting 15 minutes before pickup or dropoff.</li>
-    <li><b>For the guest:</b> send the tracking link, the latest status and the expected drop-off time. DoorDash requires these for Drive deliveries, so it is built once and reused.</li>
-    <li><b>When it fails:</b> no driver found, cancelled or late. Staff get an exception row with two buttons: rebook with the other provider, or call the guest.</li>
-  </ul>
-  <div class="scroll"><table>
-    <tr><th>Item</th><th>DoorDash Drive</th><th>Uber Direct</th></tr>
-    <tr><td>Quote, then book</td><td>Create a quote, then accept it within 5 minutes. Or create the delivery directly.</td><td>Create a quote, then create the delivery with the quote id.</td></tr>
-    <tr><td>Status updates</td><td>Webhooks, each event sent up to 3 times. Optional driver location events.</td><td>A <code>dapi.status_changed</code> webhook, plus a separate courier update webhook.</td></tr>
-    <tr><td>Tracking link</td><td>Returned with the delivery. I would check that it is one the guest can open, not only the merchant.</td><td>Not confirmed in the docs I read.</td></tr>
-    <tr><td>Vancouver coverage and price</td><td>Not confirmed. Needs a Drive quote from DoorDash sales.</td><td>Not confirmed. Uber has a Vancouver courier page and quotes per delivery by address.</td></tr>
-  </table></div>
-  <p class="callout"><b>Same interface as the marketplace adapters.</b> One provider live, the second as a fallback. Before choosing, compare both on 10 real quotes from the Kits address to a spread of delivery addresses.</p>
-  <p class="eyebrow">Not confirmed, and how I would close it</p>
-  <ul>
-    <li>Coverage and per-delivery price in Vancouver for both providers: ask each for quotes.</li>
-    <li>Uber's current endpoint paths (its docs show two) and whether it returns a guest-facing tracking link: check the live API reference in the sandbox.</li>
-    <li>Whether Tractor wants third-party drivers at all, or its own: a question for you before I build anything.</li>
-  </ul>
+  <h3>Website delivery</h3>
+  <p>Quote the driver cost at checkout before payment, book after the kitchen accepts, and store the driver id and tracking link on the same order record. Late or cancelled deliveries create an exception row for staff instead of an email nobody sees.</p>
 </section>
 
 <section id="countdown">
@@ -413,7 +388,7 @@ a{color:var(--green)}
     <li>Has anyone at Tractor already started the DoorDash or Uber Eats API access applications?</li>
     <li>For the Kits reopening, does "launched" mean the tablets are gone, or running alongside the order book for a while?</li>
   </ul>
-  <p class="eyebrow">Sources: DoorDash Marketplace and Drive developer docs · Uber Eats Marketplace and Uber Direct developer docs · Epson Server Direct Print documentation</p>
+  <p class="eyebrow">Sources: DoorDash Marketplace developer docs · Uber Eats Marketplace developer docs · Epson Server Direct Print documentation</p>
 </section>
 </main>
 </body>
