@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>订单簿方案</title>
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* 版式:单栏阅读,宽表格和架构图在各自容器内横向滚动。黄色只用于"待建设 / 待验证"标记。 */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --fg:#17211b; --muted:#5b6a60; --line:#d5ddd6;
+  --green:#1f5a3f; --green-soft:#e1efe6; --signal:#b8860b; --signal-soft:#fbf0cf; --red:#a33a2a;
+  --display:'Space Grotesk','PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif; --body:'Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif; --mono:'JetBrains Mono','PingFang SC','Microsoft YaHei',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1612; --surface:#17211b; --fg:#e8efe9; --muted:#9fb0a5; --line:#2b3a31;
+  --green:#6fcf9b; --green-soft:#16301f; --signal:#f2c14e; --signal-soft:#33290d; --red:#ef8b78; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1612; --surface:#17211b; --fg:#e8efe9; --muted:#9fb0a5; --line:#2b3a31;
+  --green:#6fcf9b; --green-soft:#16301f; --signal:#f2c14e; --signal-soft:#33290d; --red:#ef8b78; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.7;
+  padding-block:48px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--display);line-height:1.3;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.5rem,4.6vw,2.1rem);font-weight:600}
+section>p{max-width:46em}
+h2{font-size:1.6rem}
+h3{font-size:1.05rem}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.04em;color:var(--muted)}
+.lede{font-size:1.1rem;color:var(--muted);max-width:44em}
+section{display:flex;flex-direction:column;gap:18px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}
+.grid4 .card{padding:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.card h3{color:var(--green)}
+.preview{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;text-decoration:none;color:var(--fg);box-shadow:0 6px 24px rgba(0,0,0,.08);transition:transform .15s}
+.preview:hover{transform:translateY(-2px)}
+.pv-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--green-soft)}
+.pv-bar span{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.pv-bar b{margin-left:8px;font-family:var(--mono);font-size:.75rem;font-weight:500;color:var(--green)}
+.pv-body{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:16px}
+.pv-rows{display:flex;flex-direction:column;min-width:0;overflow-x:auto}
+.pv-row{display:grid;grid-template-columns:70px 1.4fr 1fr 60px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.82rem;min-width:300px}
+.pv-row:last-child{border-bottom:0}
+.pv-h{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.pv-row .ok{color:var(--green)}
+.pv-row .bad{color:var(--red);font-weight:600}
+.pv-chit{display:flex;flex-direction:column;gap:6px;border:1px dashed var(--line);border-radius:6px;padding:12px;font-size:.85rem;align-self:start;background:var(--bg)}
+.pv-cta{padding:12px 16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:.78rem;color:var(--green)}
+@media(max-width:560px){.pv-body{grid-template-columns:1fr}
+  #book{min-width:0}#book th,#book td{padding:10px 8px}
+  #book th:nth-child(3),#book td:nth-child(3){display:none}
+  span.swipe{display:block}}
+@media(max-width:560px){
+  table.stack{min-width:0}
+  table.stack tr:first-child{display:none}
+  table.stack tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}
+  table.stack td{display:block;padding:4px 0;border:0}
+  table.stack td::before{content:attr(data-label);display:block;font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+}
+.swipe{display:none;font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card p,.card li{color:var(--muted);font-size:.95rem}
+ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px}
+.tag{font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:3px;background:var(--green-soft);color:var(--green);width:fit-content}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.9rem}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.74rem;color:var(--muted);font-weight:500}
+tr:last-child td{border-bottom:0}
+svg{display:block;width:100%;min-width:640px;height:auto}
+svg text{font-family:var(--mono);font-size:12px;fill:var(--fg)}
+svg .b{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .g{fill:var(--green-soft);stroke:var(--green);stroke-width:1.5}
+svg .w{fill:var(--signal-soft);stroke:var(--signal);stroke-width:1.5;stroke-dasharray:4 3}
+svg .l{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .m{fill:var(--muted)}
+.callout{border-left:3px solid var(--signal);padding:4px 0 4px 16px;color:var(--fg)}
+.todo{background:var(--signal-soft);border:1px dashed var(--signal);border-radius:6px;padding:14px 16px;font-size:.92rem}
+.btn{font:500 .9rem var(--body);background:var(--green);color:var(--bg);border:0;border-radius:4px;padding:10px 16px;cursor:pointer}
+.btn:hover{opacity:.9}
+code{font-family:var(--mono);font-size:.85em;background:var(--green-soft);padding:1px 5px;border-radius:3px}
+a{color:var(--green)}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">Tractor Foods · 2026 构建挑战 · 软件、AI 与自动化负责人</span>
+  <h1>我会怎样把每一笔订单接进你们的订单簿</h1>
+  <p class="lede">DoorDash 和 Uber Eats 的订单直接流入 Tractor 自己的系统，并在你们的 Epson 打印机上出票，中间没有第三方。下面是我前 90 天会做的事，以及我最想先试的一个 agent。</p>
+</header>
+
+<section id="tldr">
+  <span class="eyebrow">30 秒看完答案</span>
+  <div class="grid3">
+    <div class="card"><h3>1 · 先拿到入口</h3><p>第一天就申请 DoorDash 和 Uber Eats 的直连 API。同时用一家按月付费的认证聚合商做过渡，这样一月开业不用等他们的审批。</p></div>
+    <div class="card"><h3>2 · 掌控中间层</h3><p>一个订单簿，每个渠道一个适配器，一条状态线。打印和其他状态一样被追踪，所以漏打一张单会变成一条报警，而不是一次意外。</p></div>
+    <div class="card"><h3>3 · 把钱对清楚</h3><p>费用和结算按单对账。这也是我的第一个实验：一个审计平台结算的 agent。</p></div>
+  </div>
+  <a class="preview" href="#demo" aria-label="打开可点击的原型">
+    <div class="pv-bar"><span></span><span></span><span></span><b>订单簿 · 模拟示例</b></div>
+    <div class="pv-body">
+      <div class="pv-rows">
+        <div class="pv-row pv-h"><span>订单</span><span>渠道</span><span>状态</span><span>出票</span></div>
+        <div class="pv-row"><span>TF-1041</span><span>DoorDash</span><span class="ok">已出票</span><span>1.4 秒</span></div>
+        <div class="pv-row"><span>TF-1042</span><span>Uber Eats</span><span class="ok">已出票</span><span>1.6 秒</span></div>
+        <div class="pv-row"><span>TF-1043</span><span>网站配送</span><span class="ok">已出票</span><span>1.3 秒</span></div>
+        <div class="pv-row"><span>TF-1044</span><span>自助机</span><span class="bad">未出票</span><span>&gt;45 秒</span></div>
+      </div>
+      <div class="pv-chit"><span class="tag">炉灶出票</span><b>TF-1042 · Uber Eats</b><span>Pulled pork bowl</span></div>
+    </div>
+    <span class="pv-cta">点这里试一下：下一单，看它出票 ↓</span>
+  </a>
+</section>
+
+<section id="map">
+  <span class="eyebrow">整体结构</span>
+  <h2>所有订单都落成一张单，只有一个编号</h2>
+  <p>你们的 Counter、Kiosk、Catering 和网站自取已经写入订单台。缺的是三条进来的连接和两条出去的连接。五条都汇到同一个订单簿，由它掌管每张单的状态。</p>
+  <span class="swipe">向左滑动查看输出端 →</span>
+  <div class="scroll"><svg viewBox="0 0 760 330" role="img" aria-label="架构图：各渠道经适配器汇入订单簿，再驱动打印机、司机预约和财务">
+    <rect class="b" x="10" y="20" width="150" height="40" rx="4"/><text x="24" y="45">Counter / Kiosk</text>
+    <rect class="b" x="10" y="70" width="150" height="40" rx="4"/><text x="24" y="95">Catering / 网站</text>
+    <rect class="w" x="10" y="130" width="150" height="40" rx="4"/><text x="24" y="155">DoorDash</text>
+    <rect class="w" x="10" y="180" width="150" height="40" rx="4"/><text x="24" y="205">Uber Eats</text>
+    <rect class="w" x="10" y="240" width="150" height="40" rx="4"/><text x="24" y="265">Tractor Deliver</text>
+    <rect class="g" x="250" y="110" width="160" height="110" rx="6"/>
+    <text x="270" y="145">订单簿</text><text class="m" x="270" y="168">每单一个编号</text><text class="m" x="270" y="186">门店 · 到期时间</text><text class="m" x="270" y="204">出票状态</text>
+    <path class="l" d="M160 40 L250 150M160 90 L250 160M160 150 L250 165M160 200 L250 180M160 260 L250 200"/>
+    <rect class="b" x="520" y="20" width="220" height="50" rx="4"/><text x="536" y="50">Epson 按工位出票</text>
+    <rect class="b" x="520" y="95" width="220" height="50" rx="4"/><text x="536" y="125">司机预约 + 追踪</text>
+    <rect class="b" x="520" y="170" width="220" height="50" rx="4"/><text x="536" y="200">费用 + 结算台账</text>
+    <rect class="b" x="520" y="245" width="220" height="50" rx="4"/><text x="536" y="275">销售 + 税务导出</text>
+    <path class="l" d="M410 150 L520 45M410 160 L520 120M410 175 L520 195M410 190 L520 270"/>
+    <text class="m" x="10" y="318">虚线 = 待建设 / 待验证</text>
+  </svg></div>
+</section>
+
+<section id="marketplaces">
+  <span class="eyebrow">01 · DoorDash 和 Uber Eats</span>
+  <h2>两家都有官方入口，两家都设了门槛。</h2>
+  <p>“没有中间商”有两层意思：厨房里不再有平板，也不再给聚合商按店按月付费。这两点都能做到。平台的佣金本身还在，因为那是你们为获得顾客付给平台的钱。</p>
+  <div class="grid2">
+    <div class="card"><span class="tag">DoorDash</span><h3>Marketplace API，订单注入</h3>
+    <ul><li>订单被推送到我们服务器上的 webhook，我们确认或拒绝。</li>
+    <li>要通过开发者门户申请并获批才能使用，没有公开的时间表。</li>
+    <li>单商户集成走 Store Onboarding Webhook，每家门店由 Merchant Portal 里的 Business Admin 批准。</li>
+    <li>他们的毕业门槛很高：连续 14 天以上约 98% 的注入成功率。这是为多门店供应商设计的，对单一品牌不太匹配。</li></ul></div>
+    <div class="card"><span class="tag">Uber Eats</span><h3>Marketplace API,POS 集成</h3>
+    <ul><li>订单以 webhook 到达。我们返回 HTTP 200，然后必须在大约 11.5 分钟内接单或拒单，否则订单自动取消。</li>
+    <li>先在沙盒里做。上线需要签 NDA、API 许可协议，并通过 Uber 的合作经理拿到书面批准。</li>
+    <li>先在一家试点门店打开 POS 集成，再逐店上线。</li>
+    <li>每个应用只有一个主 webhook 地址，所以按门店分发要在我们这边做。</li></ul></div>
+  </div>
+  <h3>三条路径，按优先级排序</h3>
+  <div class="scroll"><table>
+    <tr><th>路径</th><th>是什么</th><th>成本 / 风险</th><th>结论</th></tr>
+    <tr><td>A. 直连 API</td><td>我们以单一品牌集成商身份向两家平台申请</td><td>审批时间不确定，要做认证工作，但没有持续费用</td><td><b>目标状态</b>。第 1 周就申请，因为时钟在对方手里。</td></tr>
+    <tr><td>B. 认证聚合商</td><td>已有的合作伙伴（Otter、Deliverect、Chowly 这类）已拿到审批，把订单转发到我们的 API</td><td>按店按月收费，订单路径里多了一个第三方</td><td><b>一月的过渡方案</b>。按月签约，并保持我们的适配器接口不变，以便随时替换。</td></tr>
+    <tr><td>C. 保持平板现状</td><td>保留平板，手工录单</td><td>容易出错，不打印，没有结算数据</td><td>只作兜底。两家平台本来也把平板作为故障时的备用方式。</td></tr>
+  </table></div>
+  <p class="callout"><b>真正的障碍是日历，不是代码。</b>Kits 门店一月重开。审批没法催，所以方案要先靠 B 跑起来，再让 A 无缝换进来，厨房里没人察觉。</p>
+  <p class="eyebrow">我还没核实、会向各平台合作经理确认的事项</p>
+  <ul>
+    <li>单店、单一品牌的餐厅集团能否获批直连，还是会被引导到优选集成商。</li>
+    <li>结算和费用明细能否通过 API 获取，还是只有报表导出。</li>
+    <li>平台销售的 GST/PST 如何处理（marketplace facilitator 规则），这决定财务导出里要有什么。请与你们的会计确认。</li>
+  </ul>
+</section>
+
+<section id="adapter">
+  <span class="eyebrow">无论审批结果如何，都由我们掌握的部分</span>
+  <h2>每个渠道一个适配器，一套状态机</h2>
+  <div class="grid4">
+    <div class="card"><h3>接入</h3><p>每个平台一个小型 webhook 服务。它验证签名，原样保存原始数据，映射成 Tractor 的订单格式并写入订单簿。保留原始副本意味着任何订单都能重放。</p></div>
+    <div class="card"><h3>幂等</h3><p>平台订单号加门店号是唯一键。重试和重复的 webhook 不会产生两张单。</p></div>
+    <div class="card"><h3>接单规则</h3><p>厨房负载在上限之内、且所有菜品有货时自动接单。否则在 11.5 分钟窗口内早早提醒真人，并在超时前带原因拒单。</p></div>
+    <div class="card"><h3>状态</h3><p><code>received → accepted → printed → preparing → ready → picked_up</code>，另外还有 <code>failed</code> 和 <code>cancelled</code>。状态变化会回传给平台，骑手会在合适的时间被派来。</p></div>
+  </div>
+</section>
+
+<section id="printing">
+  <span class="eyebrow">打印</span>
+  <h2>订单一到就出票，没出票时我们要知道</h2>
+  <ul>
+    <li><b>打印机来轮询我们。</b>Epson 的 Server Direct Print 由打印机主动从我们的服务器取任务，所以不用开放端口、不用固定 IP、不用改厨房网络。Epson 指出打印机是按间隔检查的，所以以打印队列为准，轮询间隔设得较短。</li>
+    <li><b>一个队列，按工位分发。</b>每个菜品映射到一个工位（炉灶、冷菜、出餐口）。同一张订单每个工位各出一张票，另外出一张出餐口汇总。</li>
+    <li><b>打印是一个被追踪的状态，不是靠运气。</b>任务从 <code>queued → fetched → printed</code> 流转。已接的订单如果 45 秒内没打出来，员工会收到报警，订单进入重打屏幕。</li>
+    <li><b>打印机坏了怎么办。</b>同一张单会显示在厨房屏幕上，每张订单都有一键重打。</li>
+    <li>我会在一月前，用试点门店的真实打印机和每个沙盒的测试订单来验证，并测量“收到订单到出票”的时间。</li>
+  </ul>
+</section>
+
+<section id="demo">
+  <span class="eyebrow">原型 · 模拟，不连接真实系统</span>
+  <h2>下一单，看它出票</h2>
+  <p>点一个渠道。订单进入订单簿、被接单，并按工位各出一张票。把打印机关掉，看看出不了票时会怎样（45 秒规则在这里压缩成 6 秒）。</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+    <button class="btn" data-ch="DoorDash" id="b1">DoorDash 订单</button>
+    <button class="btn" data-ch="Uber Eats" id="b2">Uber Eats 订单</button>
+    <button class="btn" data-ch="网站配送" id="b3">网站配送</button>
+    <button class="btn" data-ch="自助机" id="b4">自助机</button>
+    <label style="display:flex;gap:6px;align-items:center;font-size:.9rem;color:var(--muted)"><input type="checkbox" id="off"> 厨房打印机离线</label>
+  </div>
+  <div class="scroll"><table id="book">
+    <tr><th>订单</th><th>渠道</th><th>到期</th><th>状态</th><th>出票耗时</th></tr>
+    <tr id="emptyrow"><td colspan="5" style="color:var(--muted)">还没有订单。点上面的一个渠道。</td></tr>
+  </table></div>
+  <div id="chits" class="grid2"></div>
+  <div id="alertbox" class="todo" hidden></div>
+</section>
+
+<section id="audit">
+  <span class="eyebrow">实验预览 · 示例数据</span>
+  <h2>结算审计会发现什么</h2>
+  <p>五笔示例订单与平台实际付款的对比。这些数字是编的，只为展示输出，不是 Tractor 的真实数据。</p>
+  <div class="scroll"><table>
+    <tr><th>订单</th><th>渠道</th><th>应收</th><th>实收</th><th>差额</th><th>发现</th></tr>
+    <tr><td>TF-1042</td><td>DoorDash</td><td>$31.20</td><td>$31.20</td><td>$0.00</td><td>正常</td></tr>
+    <tr><td>TF-1043</td><td>Uber Eats</td><td>$24.80</td><td>$24.80</td><td>$0.00</td><td>正常</td></tr>
+    <tr><td>TF-1047</td><td>DoorDash</td><td>$42.10</td><td>$34.50</td><td style="color:var(--red)">-$7.60</td><td>一个菜品退款给了顾客，但订单簿显示已经做出。已起草申诉。</td></tr>
+    <tr><td>TF-1051</td><td>Uber Eats</td><td>$27.40</td><td>$23.90</td><td style="color:var(--red)">-$3.50</td><td>佣金超出合同比例。已起草申诉。</td></tr>
+    <tr><td>TF-1055</td><td>DoorDash</td><td>$18.90</td><td>$0.00</td><td style="color:var(--red)">-$18.90</td><td>订单在我们的订单簿里，但不在结算单中。已起草工单。</td></tr>
+  </table></div>
+  <p><b>五笔订单共可追回 $30.00。</b>每份草稿由真人审阅后再发送。</p>
+</section>
+
+<script>
+(function(){
+  document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('table').forEach(function(t){
+    if(t.id==='book') return;
+    var rows=t.querySelectorAll('tr'); if(!rows.length) return;
+    var heads=[].map.call(rows[0].children,function(h){return h.textContent;});
+    t.classList.add('stack');
+    [].slice.call(rows,1).forEach(function(r){[].forEach.call(r.children,function(c,i){c.setAttribute('data-label',heads[i]||'');});});
+  });});
+  var n=1040, menu={
+    "DoorDash":[["Brisket sandwich","炉灶"],["Slaw","冷菜"]],
+    "Uber Eats":[["Pulled pork bowl","炉灶"],["Pickles","冷菜"],["Brownie","出餐口"]],
+    "网站配送":[["Fried chicken plate","炉灶"],["Mac salad","冷菜"]],
+    "自助机":[["Burger combo","炉灶"],["Lemonade","出餐口"]]
+  };
+  var book=document.getElementById('book'),chits=document.getElementById('chits'),off=document.getElementById('off'),box=document.getElementById('alertbox');
+  function add(ch){
+    var empty=document.getElementById('emptyrow'); if(empty) empty.remove();
+    var id='TF-'+(++n), t=Date.now(), due=new Date(t+20*60000);
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+id+'</td><td>'+ch+'</td><td>'+due.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</td><td class="st">已接收</td><td class="pt">–</td>';
+    book.appendChild(tr);
+    var st=tr.querySelector('.st'),pt=tr.querySelector('.pt');
+    setTimeout(function(){st.textContent='已接单';},500);
+    var failed=off.checked;
+    if(failed){
+      setTimeout(function(){st.textContent='未出票';st.style.color='var(--red)';pt.textContent='>45 秒';
+        box.hidden=false;box.textContent=id+'（'+ch+'）已接单但没有出票。已提醒员工，订单在重打屏幕上。';},6000);
+    } else {
+      setTimeout(function(){st.textContent='已出票';pt.textContent=((Date.now()-t)/1000).toFixed(1)+' 秒';box.hidden=true;draw(id,ch);},1400);
+    }
+  }
+  function draw(id,ch){
+    var stations={};
+    menu[ch].forEach(function(i){(stations[i[1]]=stations[i[1]]||[]).push(i[0]);});
+    Object.keys(stations).forEach(function(s){
+      var d=document.createElement('div');d.className='card';
+      d.innerHTML='<span class="tag">'+s+'出票</span><h3>'+id+' · '+ch+'</h3><p>'+stations[s].join('<br>')+'</p>';
+      chits.prepend(d);
+    });
+    while(chits.children.length>6) chits.lastChild.remove();
+  }
+  ['b1','b2','b3','b4'].forEach(function(b){var el=document.getElementById(b);el.addEventListener('click',function(){add(el.dataset.ch);});});
+})();
+</script>
+
+<section id="plan">
+  <span class="eyebrow">02 · 你们的 30 到 90 天计划</span>
+  <h2>最薄弱的地方，以及我会先做什么</h2>
+  <p><b>现在风险最大的：</b>两个平台各用一块独立平板，没有打印，也没有财务数据；网站配送没有司机预约和追踪。三个渠道的销售没有统一记录。所有渠道的打印都还没被验证过。</p>
+  <div class="scroll"><table>
+    <tr><th>时间段</th><th>做什么 / 测什么</th><th>怎么知道有效</th></tr>
+    <tr><td>第 1–10 天</td><td>向两家平台提交申请。签下过渡聚合商，或确认不需要。搭好订单簿表结构，并在沙盒里接好适配器。用一张假订单打出一张票。</td><td>每个平台的沙盒订单都出现在订单簿并打印出来。</td></tr>
+    <tr><td>第 10–30 天</td><td>Tractor Deliver:通过 DoorDash Drive 或 Uber Direct 这样的配送 API 预约司机，保存追踪链接，向顾客显示状态。做厨房屏幕和重打。</td><td>10 单测试配送完成预约和端到端追踪，记录报价与实际费用的差异。</td></tr>
+    <tr><td>第 30–60 天</td><td>Kits 重开后做试点，平板仍留作兜底。每天把平台后台的订单和订单簿比对。</td><td>连续 14 天订单 100% 对得上。下单到出票的中位时间低于 20 秒。零次悄悄丢单。</td></tr>
+    <tr><td>第 60–90 天</td><td>费用和结算台账，销售和税务导出，撤掉平板，审批通过后把聚合商换成直连 API。</td><td>月底：台账总额与银行到账一致，会计拿到导出文件不用返工。</td></tr>
+  </table></div>
+</section>
+
+<section id="deliver">
+  <span class="eyebrow">Tractor Deliver · 网站配送</span>
+  <h2>送货外包，顾客不外包</h2>
+  <p>顾客在 Tractor 自己的网站下单并付款，只有“开车送”这一段外包给只送货的服务，比如 DoorDash Drive 或 Uber Direct。它们和订餐平台是不同的产品：不上它们的 App，不抽食物佣金，只按单收配送费。</p>
+  <ul>
+    <li><b>结账时：</b>向服务商要一个报价（费用和时间范围），并在付款前显示配送费。报价会过期（DoorDash：5 分钟内要接受；Uber：报价编号约 15 分钟有效），所以结账或厨房接单耗时更长时要重新报价。</li>
+    <li><b>厨房接单后：</b>再接受报价或创建配送，这样不会为厨房拒绝的订单订了司机。把服务商的配送编号和追踪链接存在订单记录上。</li>
+    <li><b>制作期间：</b>状态 webhook（司机已派、到店、已取餐、已送达）更新订单簿。DoorDash 还可以在取餐或送达前 15 分钟开始，大约每 30 秒推送一次司机位置。</li>
+    <li><b>给顾客：</b>发送追踪链接、最新状态和预计送达时间。DoorDash 对 Drive 配送要求提供这些，所以做一次就能复用。</li>
+    <li><b>出问题时：</b>找不到司机、被取消或晚了。员工会看到一条异常记录，有两个按钮：换另一家服务商重订，或打电话给顾客。</li>
+  </ul>
+  <div class="scroll"><table>
+    <tr><th>项目</th><th>DoorDash Drive</th><th>Uber Direct</th></tr>
+    <tr><td>先报价，再订车</td><td>先创建报价，在 5 分钟内接受。或者直接创建配送。</td><td>先创建报价，再用报价编号创建配送。</td></tr>
+    <tr><td>状态更新</td><td>webhook，每个事件最多发 3 次。可选司机位置事件。</td><td>一个 <code>dapi.status_changed</code> webhook，另有单独的骑手更新 webhook。</td></tr>
+    <tr><td>追踪链接</td><td>随配送一起返回。我会确认它是顾客能打开的，而不只是商家能看。</td><td>我读到的文档里没有确认。</td></tr>
+    <tr><td>温哥华覆盖和价格</td><td>未确认。需要向 DoorDash 销售要一份 Drive 报价。</td><td>未确认。Uber 有温哥华的快递服务页面，按地址逐单报价。</td></tr>
+  </table></div>
+  <p class="callout"><b>接口和订餐平台的适配器保持一致。</b>一家上线，另一家作备用。选定之前，用 Kits 的地址到一批不同配送地址，各取 10 个真实报价做对比。</p>
+  <p class="eyebrow">未确认的事项，以及我怎么补上</p>
+  <ul>
+    <li>两家服务商在温哥华的覆盖和每单价格：分别向它们要报价。</li>
+    <li>Uber 当前的接口路径（它的文档里出现了两个）以及是否返回顾客可用的追踪链接：在沙盒里对照最新的 API 参考确认。</li>
+    <li>Tractor 到底要不要第三方司机，还是用自己的司机：这是在我动手之前要先问你们的问题。</li>
+  </ul>
+</section>
+
+<section id="countdown">
+  <span class="eyebrow">从 Kits 重开日往回倒推</span>
+  <h2>一月的计划，倒着数</h2>
+  <p>重开日是固定点，每一步都从它往前数。T-8 表示开业前 8 周。我不知道确切日期，所以我会问的第一个问题就是它是哪一天。</p>
+  <div class="scroll"><table>
+    <tr><th>时间</th><th>到那时要完成</th><th>通过标准</th></tr>
+    <tr><td>T-8</td><td>两家平台的申请都已提交。过渡聚合商完成初选。订单簿表结构和 Epson 测试打印机已跑起来。</td><td>两家平台都确认收到申请</td></tr>
+    <tr><td>T-6</td><td>两家平台的沙盒订单都能进入订单簿。过渡聚合商合同签好，按月计费。</td><td>一张沙盒订单打出工位票</td></tr>
+    <tr><td>T-4</td><td>接单规则和打印报警做好。厨房屏幕和重打可用。网站配送能在测试模式下预约司机。</td><td>每个渠道 10 单测试，一单不丢</td></tr>
+    <tr><td>T-2</td><td>在装修好的厨房里用真实打印机和网络做完整彩排。员工过一遍流程，发一页说明。</td><td>下单到出票的中位时间低于 20 秒</td></tr>
+    <tr><td>T-0</td><td>以过渡方案上线开业，平板仍放在柜台上。按平台门店逐个打开集成。</td><td>每天把每张订单与平台后台核对</td></tr>
+    <tr><td>T+2</td><td>如果连续 14 天无异常，撤掉平板。结算台账开始运行。</td><td>14 天零次悄悄丢单</td></tr>
+    <tr><td>T+8</td><td>直连 API 批下来了吗?批下来就把过渡方案换成直连适配器，一次换一个平台。</td><td>出票流程不变，月费更低</td></tr>
+  </table></div>
+  <p class="callout"><b>审批晚了，什么都不会耽误。</b>过渡方案撑住一月，平板保留作兜底，直到订单簿连续两周对账一致。</p>
+</section>
+
+<section id="risks">
+  <span class="eyebrow">可能出什么问题</span>
+  <h2>风险登记表</h2>
+  <div class="scroll"><table>
+    <tr><th>风险</th><th>可能性</th><th>影响</th><th>我会怎么做</th></tr>
+    <tr><td>直连 API 审批很慢，或单一品牌被拒</td><td>高</td><td>中</td><td>上线用过渡聚合商，适配器接口保持一致，所以切换只是改配置。第 1 周就向各平台合作经理询问。</td></tr>
+    <tr><td>Uber 订单在 11.5 分钟内没被接单而自动取消</td><td>中</td><td>高</td><td>负载在上限内自动接单。第 3 分钟提醒真人。第 8 分钟带原因拒单，绝不让它超时。</td></tr>
+    <tr><td>打印机离线或缺纸，票没出来</td><td>中</td><td>高</td><td>每张订单追踪打印状态，45 秒报警，订单同时显示在厨房屏幕，一键重打。</td></tr>
+    <tr><td>重复或重放的 webhook 产生两张单</td><td>中</td><td>中</td><td>平台订单号加门店号做唯一键。原始数据保存，可以重放。</td></tr>
+    <tr><td>菜单不同步，卖出了厨房已经没有的菜</td><td>高</td><td>中</td><td>以订单簿里的菜单为准。把库存状态推给两家平台，并在接单前标记任何含未知菜品的订单。</td></tr>
+    <tr><td>平台改了 API 或限流规则</td><td>低</td><td>中</td><td>适配器按渠道隔离。每天对沙盒跑契约测试。</td></tr>
+    <tr><td>税务和结算报表不符合会计的需求</td><td>中</td><td>中</td><td>第 4 周就给会计看一份示例导出，不要等到月底。</td></tr>
+    <tr><td>开业高峰时员工对新流程感到困惑</td><td>中</td><td>高</td><td>T-2 做彩排，平板留作兜底，前两周指定一位负责人。</td></tr>
+  </table></div>
+  <p style="color:var(--muted);font-size:.9rem">可能性和影响是我在看到你们订单量之前的估计，试点第一周后我会重新评级。</p>
+</section>
+
+<section id="idea">
+  <span class="eyebrow">03 · 我想试的想法</span>
+  <h2>一个不需要有人记得去运行的结算审计</h2>
+  <p>平台会扣佣金、费用、促销和调整，然后分批付款。错误、已退款给顾客的漏单、错收的费用，往往因为核对太繁琐而被默默吃下。你们自己的订单簿是唯一知道“本该付多少”的来源。</p>
+  <div class="card">
+    <h3>第一个小实验（一周，不需要任何集成）</h3>
+    <ul>
+      <li>导出 DoorDash 和 Uber Eats 上个月的结算报表。</li>
+      <li>一个 agent 把每一行与厨房实际做出的订单匹配，标出不一致的地方（费率不对、订单缺失、有退款但没申诉），并起草带证据的客服信息。</li>
+      <li>由真人审阅后发送。用“每月追回的金额”和“节省的分钟数”来衡量。</li>
+    </ul>
+    <p>这是 AI 明显比人便宜的一个地方，用一个可衡量的数字就能回本，也证明了你们图上“费用和结算”那一格。再往后：一个厨房负载 agent，在出餐线过载时暂停某个平台的门店。</p>
+  </div>
+</section>
+
+<section id="how">
+  <span class="eyebrow">04 · 我怎么做东西</span>
+  <h2>与你们的托管平台并肩工作</h2>
+  <p>适配器放在平台旁边，不放在平台里面：它们是小型服务，只通过订单台自己的 API 交互，webhook 进来，订单簿是唯一保存状态的地方。Counter、Kiosk 和 Catering 不会有任何变化。我第一天想要订单台的只读权限和它的 API 文档。</p>
+  <h3>我每天用的</h3>
+  <div class="grid4">
+    <div class="card"><span class="tag">AI</span><p>大部分编码、规划和代码审查用 Claude Code。需要工具调用和网页搜索的 agent 工作流用 Claude API。</p></div>
+    <div class="card"><span class="tag">语言和界面</span><p>TypeScript、React、Next.js、React Native、Node.js。</p></div>
+    <div class="card"><span class="tag">数据和接口</span><p>REST API、PostgreSQL、Supabase。</p></div>
+    <div class="card"><span class="tag">发布</span><p>GitHub 管代码和审查，Vercel 托管。</p></div>
+  </div>
+  <p>这套技术栈适合你们的情况。适配器是小型 Node 和 TypeScript 服务，订单簿的表和原始 webhook 数据放在 Postgres 里，而在托管的网页应用平台旁边加一个服务或一个屏幕，对我来说是很平常的事，不会碰到已经在跑的部分。</p>
+</section>
+
+<section id="taste">
+  <span class="eyebrow">05 · 你们的品味</span>
+  <h2>我做并在运营的东西：InsiderAct</h2>
+  <p><a href="https://insideract.com" target="_blank" rel="noopener">insideract.com</a> 是我独自构建、2025 年 7 月上线的 AI 原生研究平台。它读取 SEC 内部人士申报文件，过滤噪音，展示一份简短的高确信度信号清单。背后是基于 Claude API 的 agent 研究工作流，给出带引用的回答，以及来自 EDGAR 和市场数据、统一存放在一个 Postgres 数据层里的数百万条内部人交易记录。用 Next.js、TypeScript、Supabase 和 Vercel 构建。</p>
+  <h3>为什么我觉得它好看</h3>
+  <ul>
+    <li><b>一种强调色，一种含义。</b>绿色在任何地方都表示“行动”和“买入”，所以颜色从来不是装饰。</li>
+    <li><b>每个信号都有评分和标签</b>（例如 80/100,Very Strong），十个信号几秒钟就能比较完。</li>
+    <li><b>先给过滤后的少数几个。</b>页面先展示最强的信号，再让人往深处看，而不是一上来就把所有申报文件摊开。</li>
+  </ul>
+  <p>它也是我手上最接近你们这个问题的作品：杂乱的外部数据进来，每条记录出来都干净统一，而且最后要有人敢信它。</p>
+</section>
+
+<section id="commitment">
+  <span class="eyebrow">06 · 投入程度</span>
+  <h2>我在哪里，什么时候能开始</h2>
+  <div class="grid4">
+    <div class="card"><h3>所在地</h3><p>我住在温哥华。</p></div>
+    <div class="card"><h3>到岗</h3><p>我每周可以到岗 2 天或更多，办公室开了以后可以全天到岗。</p></div>
+    <div class="card"><h3>副业</h3><p>我运营 insideract.com，这是我自己做并上线的产品。</p></div>
+    <div class="card"><h3>入职时间</h3><p>拿到 offer 一周后可以开始。</p></div>
+  </div>
+</section>
+
+<section id="questions">
+  <span class="eyebrow">提给页面的问题</span>
+  <h2>我会问 Tractor 的几个问题</h2>
+  <ul>
+    <li>订单台有没有 API 或 webhook，让外部服务可以创建订单并更新订单状态?</li>
+    <li>Tractor 里有没有人已经开始了 DoorDash 或 Uber Eats 的 API 权限申请?</li>
+    <li>对 Kits 重开来说，“上线”是指平板撤掉，还是先和订单簿并行运行一段时间?</li>
+  </ul>
+  <p class="eyebrow">资料来源：DoorDash Marketplace 和 Drive 开发者文档 · Uber Eats Marketplace 和 Uber Direct 开发者文档 · Epson Server Direct Print 文档</p>
+</section>
+</main>
+</body>
+</html>
